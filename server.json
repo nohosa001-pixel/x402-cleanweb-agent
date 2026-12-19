@@ -1,0 +1,17 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.nohosa001-pixel/x402-cleanweb-agent",
+  "title": "x402 CleanWeb Agent",
+  "description": "Pay-per-call x402 web sanitizer compressing pages/PDFs into 87% token-reduced clean Markdown.",
+  "version": "0.1.3",
+  "repository": {
+    "url": "https://github.com/nohosa001-pixel/x402-cleanweb-agent",
+    "source": "github"
+  },
+  "remotes": [
+    {
+      "type": "streamable-http",
+      "url": "https://x402-cleanweb-agent-212942243360.asia-northeast3.run.app/mcp"
+    }
+  ]
+}
