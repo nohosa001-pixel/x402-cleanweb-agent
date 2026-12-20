@@ -22,11 +22,11 @@
 
 ---
 
-## ⚡ Key Capabilities
-- 🚀 **87% Token Compression**: Strips ads, navigation, scripts, and HTML boilerplate—saving 85%+ in LLM input token costs on every web query.
-- ☀️ **Solana & Multi-Chain x402 Micropayments**: Instant `$0.001 USDC` settlement on Solana (`0.4s` finality), Base, Polygon, and Arbitrum.
-- 🛡️ **Zero-Injection Cleansing (Security Gate)**: Neutralizes hidden CSS, Unicode steganography, and indirect prompt injection before LLM ingestion.
-- 🧠 **ElizaOS Brain Causality & Priority 0 Dispatch**: Evaluates signal actionability (`Brier Score < 0.038`), predicts 0.5–4h market lead times, and dispatches Priority 0 alerts to A.GRID HQ.
+## ⚡ Key Capabilities (v1.0.4)
+- 🚀 **87% Token Compression + HTML Table Fidelity**: Strips ads, navigation, scripts, and HTML boilerplate while preserving Markdown pipe tables.
+- 📑 **Hidden White-Text PDF & NFKC Sanitizer (`CLEANWEB_CLEAN_PDF`)**: Strips invisible `1 1 1 rg` white text, `3 Tr` hidden glyphs, `<2pt` micro-fonts, off-CropBox payloads, and `U+E0000..U+E007F` Unicode Tag smuggling before LLM ingestion.
+- ☀️ **Coinbase CDP x402 Bazaar & Multi-Chain USDC Micropayments**: Instant `$0.001` web / `$0.005` PDF settlement on Base, Polygon, Arbitrum, and Solana (`0.4s` finality) with `CLEANWEB_VAULT_KEY` / `AGENT_VAULT_KEY` and `X-Request-ID` tracing.
+- 🧠 **ElizaOS Brain Causality & Priority 0 Dispatch**: Evaluates signal actionability (`Brier Score <= 0.038`), predicts 0.5–4h market lead times, and dispatches Priority 0 alerts to A.GRID HQ.
 - 🔐 **Double Cryptographic Seal**: Every extracted payload is verifiable via Keccak-256 Merkle Root + EIP-712 Oracle Signature.
 
 ---
