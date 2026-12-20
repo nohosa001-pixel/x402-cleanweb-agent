@@ -22,6 +22,8 @@ import {
 export interface ActionInvocationOptions {
   gatewayUrl?: string;
   vaultKey?: string;
+  paymentHeader?: string;
+  requestId?: string;
   agentNonce?: string;
   timeoutMs?: number;
 }
@@ -72,6 +74,43 @@ async function fetchWithFailover(
   throw new Error(`CleanWeb Gateway request failed on all endpoints: ${lastError}`);
 }
 
+async function parse402Challenge(
+  resp: Response,
+  gatewayUrl?: string
+): Promise<{ message: string; challenge: Record<string, unknown> }> {
+  const base = (gatewayUrl || DEFAULT_GATEWAY_URL).replace(/\/$/, "");
+  const ct = resp.headers.get("content-type") || "";
+  let challenge: Record<string, unknown> = {};
+  if (ct.includes("application/json")) {
+    try {
+      challenge = (await resp.json()) as Record<string, unknown>;
+    } catch {
+      challenge = {};
+    }
+  }
+  const depositEndpoint =
+    resp.headers.get("x-vault-deposit-endpoint") ||
+    (typeof challenge.vault_deposit_endpoint === "string"
+      ? challenge.vault_deposit_endpoint
+      : `${base}/api/v1/vault/deposit`);
+  const amount =
+    resp.headers.get("x-payment-amount") ||
+    (challenge.amount_usdc !== undefined ? String(challenge.amount_usdc) : "0.001");
+  const networks =
+    resp.headers.get("x-payment-networks") || "Base (8453), Polygon (137), Arbitrum (42161), Solana (SPL)";
+  const recipient =
+    typeof challenge.recipient_wallet === "string"
+      ? challenge.recipient_wallet
+      : typeof challenge.recipient === "string"
+      ? challenge.recipient
+      : "";
+  const message =
+    `[x402 Payment Required]: Cost ${amount} USDC (${networks}). ` +
+    (recipient ? `Payee: ${recipient}. ` : "") +
+    `Pre-fund your Agent Vault at ${depositEndpoint} and pass vaultKey (or X-Vault-Key / X-Payment-Tx).`;
+  return { message, challenge };
+}
+
 /**
  * 1. Clean Web Content Action
  * Scrapes target webpage, removing ads and boilerplate to achieve 87% token compression.
@@ -86,6 +125,8 @@ export async function cleanWebContent(
     "User-Agent": "CoinbaseAgentKit-CleanWeb/1.0",
   };
   if (options.vaultKey) headers["X-Vault-Key"] = options.vaultKey;
+  if (options.paymentHeader) headers["X-Payment"] = options.paymentHeader;
+  if (options.requestId) headers["X-Request-ID"] = options.requestId;
   if (options.agentNonce) headers["X-Agent-Nonce"] = options.agentNonce;
 
   const targetPath = `/r/${encodeURI(params.url)}`;
@@ -95,6 +136,23 @@ export async function cleanWebContent(
     timeoutMs: options.timeoutMs,
     gatewayUrl: options.gatewayUrl,
   });
+
+  if (resp.status === 402) {
+    const { message, challenge } = await parse402Challenge(resp, options.gatewayUrl);
+    return {
+      success: false,
+      url: params.url,
+      title: "HTTP 402 Payment Required",
+      cleanMarkdown: message,
+      tokenReductionRate: "0.0%",
+      sourceTokensEstimate: 0,
+      compressedTokensEstimate: 0,
+      latencyMs: Date.now() - t0,
+      paymentRequired: true,
+      error: message,
+      paymentChallenge: challenge,
+    };
+  }
 
   const contentType = resp.headers.get("content-type") || "";
   let cleanMarkdown = "";
@@ -156,16 +214,33 @@ export async function cleanPdfResearch(
     gatewayUrl: options.gatewayUrl,
   });
 
+  if (resp.status === 402) {
+    const { message, challenge } = await parse402Challenge(resp, options.gatewayUrl);
+    return {
+      success: false,
+      pdfUrl: params.pdfUrl,
+      title: "HTTP 402 Payment Required",
+      pageCount: 0,
+      wordCount: 0,
+      text: message,
+      latencyMs: Date.now() - t0,
+      paymentRequired: true,
+      error: message,
+      paymentChallenge: challenge,
+    };
+  }
+
   const data = await resp.json();
   const latencyMs = Date.now() - t0;
+  const extractedText = data.text_content || data.text || data.parsed_content || "";
 
   return {
-    success: resp.ok && (data.status === "success" || data.success === true),
+    success: resp.ok && (data.status === "success" || data.success === true || Boolean(extractedText)),
     pdfUrl: params.pdfUrl,
     title: data.title || "PDF Whitepaper",
     pageCount: data.pages || data.page_count || 1,
-    wordCount: data.words || data.word_count || (data.text || "").split(/\s+/).length,
-    text: data.text || data.parsed_content || "",
+    wordCount: data.words || data.word_count || extractedText.split(/\s+/).filter(Boolean).length,
+    text: extractedText,
     latencyMs,
   };
 }
@@ -197,6 +272,23 @@ export async function cleanYoutubeTranscript(
     timeoutMs: options.timeoutMs,
     gatewayUrl: options.gatewayUrl,
   });
+
+  if (resp.status === 402) {
+    const { message, challenge } = await parse402Challenge(resp, options.gatewayUrl);
+    return {
+      success: false,
+      videoId: params.videoUrl,
+      title: "HTTP 402 Payment Required",
+      channel: "x402",
+      summary: message,
+      transcriptSample: message,
+      fullTranscriptLength: 0,
+      latencyMs: Date.now() - t0,
+      paymentRequired: true,
+      error: message,
+      paymentChallenge: challenge,
+    };
+  }
 
   const data = await resp.json();
   const latencyMs = Date.now() - t0;
@@ -245,6 +337,22 @@ export async function oracleGrounding(
     timeoutMs: options.timeoutMs,
     gatewayUrl: options.gatewayUrl,
   });
+
+  if (resp.status === 402) {
+    const { message, challenge } = await parse402Challenge(resp, options.gatewayUrl);
+    return {
+      success: false,
+      query: params.query,
+      groundedFacts: [],
+      summary: message,
+      verdict: "UNVERIFIED",
+      confidence: 0,
+      latencyMs: Date.now() - t0,
+      paymentRequired: true,
+      error: message,
+      paymentChallenge: challenge,
+    };
+  }
 
   const data = await resp.json();
   const latencyMs = Date.now() - t0;
